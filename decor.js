@@ -1,0 +1,64 @@
+// Decoration studio: per-book, normalized coordinates, non-destructive drafts.
+const clampDecor=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0));
+let studioBook=null, studioDraft=null, selectedDecor=null;
+let decorOriginals = new Map();
+function applyCubbyLight(book,cubby){
+ const l=book.lighting;
+ if(l?.custom){cubby.style.setProperty('--lamp-custom',l.color);cubby.style.setProperty('--lamp-strength',clampDecor(l.power,0,100)/100);cubby.classList.toggle('local-light',l.power>0);cubby.classList.toggle('local-dark',l.power===0);}
+}
+function decorImage(d){const img=document.createElement('img');img.src=d.src;img.alt=d.name||'Đồ trang trí';img.draggable=false;img.className='studio-object';img.style.cssText=`left:${clampDecor(d.x,0,100)}%;top:${clampDecor(d.y,0,100)}%;width:${clampDecor(d.size,5,100)}%;transform:translate(-50%,-50%) rotate(${clampDecor(d.rotation,-180,180)}deg);z-index:${d.layer<0?1+clampDecor(d.layer+100,0,99):105+clampDecor(d.layer,0,100)}`;styleDecorExtra(img,d);return img;}
+function mountDecorations(book,cubby){applyCubbyLight(book,cubby);for(const d of book.decorations||[])if(!d.hidden)cubby.append(decorImage(d));mountSpotlights(book,cubby);}
+function mountCubbyEditor(book,cubby){if(!document.body.classList.contains('mode-edit'))return;const b=document.createElement('button');b.className='cubby-edit';b.textContent='Trang trí';b.onclick=()=>openDecorStudio(book);cubby.append(b);}
+function pullBook(book,stage){if(stage.classList.contains('pulling'))return;if(document.body.classList.contains('mode-edit')||matchMedia('(prefers-reduced-motion: reduce)').matches){openDetailModal(book.id);return;}stage.classList.add('pulling');setTimeout(()=>{stage.classList.remove('pulling');openDetailModal(book.id);},320);}
+function bindDecorStudio(){const dialog=document.createElement('dialog');dialog.id='decorStudio';dialog.className='modal decor-studio';dialog.innerHTML=`<div class="studio-shell"><header class="studio-header"><div><h2 id="studioTitle"></h2></div><button class="btn" id="studioCancel">Đóng</button></header><div class="studio-grid"><div><div id="studioPreview" class="studio-preview"></div><p class="studio-help">Kéo vật thể trong khung để di chuyển. Chọn vật thể để chỉnh kích thước, góc xoay và lớp.</p><div id="studioObjects" class="studio-objects"></div></div><div class="studio-controls"><h3>Kho trang trí</h3><label class="btn upload-decor">+ Tải ảnh riêng<input type="file" id="studioUpload" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label><label class="bg-auto"><input id="autoCutout" type="checkbox" checked> Tự xóa nền trắng khi tải ảnh</label><p class="bg-removal-note">Phù hợp với nền trắng hoặc sáng gần trắng. PNG trong suốt được giữ nguyên.</p><fieldset id="studioTransform"><legend>Vật thể đang chọn</legend><label>Vị trí X<input type="range" id="objX" min="0" max="100"></label><label>Vị trí Y<input type="range" id="objY" min="0" max="100"></label><label>Kích thước<input type="range" id="objSize" min="5" max="100"></label><label>Góc xoay<input type="range" id="objRotation" min="-180" max="180"></label><label>Lớp<select id="objLayer"><option value="-1">Sau sách</option><option value="1">Trước sách</option></select></label><div class="studio-row"><button class="btn" id="objBack">Lùi lớp</button><button class="btn" id="objFront">Tiến lớp</button><button class="btn btn-danger" id="objDelete">Xóa</button></div><label>Ngưỡng xóa nền<input type="range" id="cutoutThreshold" min="10" max="120" value="55"></label><div class="bg-tool-actions"><button class="btn" id="cutoutApply" type="button">Xóa nền sáng</button><button class="btn" id="cutoutUndo" type="button">Khôi phục ảnh</button></div><p class="bg-removal-note" id="cutoutStatus" role="status"></p></fieldset><fieldset><legend>Ánh sáng riêng</legend><label class="studio-check"><input type="checkbox" id="localLight"> Dùng đèn riêng cho ngăn này</label><label>Màu đèn<input type="color" id="localColor" value="#ffce91"></label><label>Cường độ<input type="range" id="localPower" min="0" max="100" value="45"></label></fieldset></div></div><footer class="studio-footer"><span>Thay đổi chỉ được lưu khi bấm Áp dụng.</span><button class="btn btn-primary" id="studioSave">Áp dụng vào kệ</button></footer></div>`;document.body.append(dialog);
+ const $=id=>document.getElementById(id);
+ $('studioCancel').onclick=()=>dialog.close();$('studioSave').onclick=()=>{if(!studioBook)return;studioBook.decorations=structuredClone(studioDraft.decorations);studioBook.lighting={...studioDraft.lighting};delete studioBook.decor;saveStudioExtras();persistAll();dialog.close();renderAll();};
+ $('studioUpload').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!studioDraft)return;
+  const draft=studioDraft, auto=$('autoCutout').checked, threshold=Number($('cutoutThreshold').value);
+  try {
+   if(f.type==='image/gif'){const src=await readData(f);if(dialog.open&&studioDraft===draft){addDecor(src,f.name);rememberAsset(getSelected());}return;} const canvas=await decorCanvas(f); const original=canvas.toDataURL('image/webp',.88);
+   const result=auto?removeLightBackground(canvas,threshold,true):{removed:0};
+   if(dialog.open&&studioDraft===draft){addDecor(result.removed?encodeCanvas(canvas):original,f.name);if(result.removed){decorOriginals.set(selectedDecor,original);getSelected().original=original;} rememberAsset(getSelected());syncStudioControls();$('cutoutStatus').textContent=result.removed?'Đã xóa nền sáng.':'Đã tải ảnh.';}
+  }catch{alert('Không đọc được ảnh. Hãy thử PNG, JPEG hoặc WebP.');}
+ };
+ $('cutoutApply').onclick=async()=>{
+  const d=getSelected(),draft=studioDraft;if(!d)return; const original=decorOriginals.get(d.id)||d.src;
+  $('cutoutApply').disabled=true;
+  try{const canvas=await decorCanvas(original);const result=removeLightBackground(canvas,Number($('cutoutThreshold').value),false);if(!dialog.open||draft!==studioDraft||!draft.decorations.includes(d))return;
+   if(result.removed){decorOriginals.set(d.id,original);d.original=original;d.src=encodeCanvas(canvas);renderStudio();$('cutoutStatus').textContent='Đã xóa nền sáng. Tăng ngưỡng nếu còn viền trắng.';}
+   else {$('cutoutStatus').textContent='Không tìm thấy nền sáng nối với mép ảnh.';}
+  }catch{$('cutoutStatus').textContent='Không xử lý được ảnh này.';}finally{if(dialog.open)syncStudioControls();}
+ };
+ $('cutoutUndo').onclick=()=>{const d=getSelected();if(!d||!decorOriginals.has(d.id))return;d.src=decorOriginals.get(d.id);decorOriginals.delete(d.id);delete d.original;renderStudio();$('cutoutStatus').textContent='Đã khôi phục ảnh trước khi xóa nền.';};
+
+ for(const [id,key] of [['objX','x'],['objY','y'],['objSize','size'],['objRotation','rotation'],['objLayer','layer']])$(id).oninput=()=>{const d=getSelected();if(d){d[key]=Number($(id).value);renderStudio();}};
+ $('objDelete').onclick=()=>{studioDraft.decorations=studioDraft.decorations.filter(d=>d.id!==selectedDecor);selectedDecor=studioDraft.decorations.at(-1)?.id;renderStudio();};
+ for(const [id,delta] of [['objBack',-1],['objFront',1]])$(id).onclick=()=>{const d=getSelected();if(d){const peers=studioDraft.decorations.filter(x=>x!==d).sort((a,b)=>a.layer-b.layer);if(delta===1)d.layer=Math.min(100,Math.max(1,...peers.map(x=>x.layer))+1);else d.layer=Math.max(-100,Math.min(0,...peers.map(x=>x.layer))-1);renderStudio();}};
+ for(const id of ['localLight','localColor','localPower'])$(id).oninput=()=>{studioDraft.lighting={custom:$('localLight').checked,color:$('localColor').value,power:Number($('localPower').value)};renderStudio();};
+}
+function getSelected(){return studioDraft?.decorations.find(d=>d.id===selectedDecor);}
+function addDecor(src,name){const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),src,name,x:78,y:76,size:28,rotation:0,layer:Math.min(100,Math.max(0,...studioDraft.decorations.map(o=>o.layer))+1)};studioDraft.decorations.push(d);selectedDecor=d.id;renderStudio();}
+function openDecorStudio(book){decorOriginals=new Map((book.decorations||[]).filter(d=>d.original).map(d=>[d.id,d.original]));document.getElementById("cutoutStatus").textContent="";studioBook=book;studioDraft={...book,decorations:structuredClone(book.decorations||[]),lighting:{custom:false,color:profile.room?.lightChoice||'#ffce91',power:profile.room?.lightPower??45,...book.lighting}};selectedDecor=studioDraft.decorations[0]?.id;startStudioExtras();document.getElementById('studioTitle').textContent=book.title;document.getElementById('decorStudio').showModal();renderStudio();}
+function renderStudio(){const $=id=>document.getElementById(id);const preview=$('studioPreview');preview.className='studio-preview book-cubby';preview.removeAttribute('style');preview.replaceChildren();const backdrop=document.createElement('div');backdrop.className='cubby-backdrop '+(studioBook.background?'has-custom-bg':'default-manga-bg');if(studioBook.background)backdrop.style.backgroundImage=`url(${JSON.stringify(studioBook.background)})`;preview.append(backdrop);if(studioBook.bgLuma!=null)preview.style.setProperty('--bg-luma',studioBook.bgLuma);const stage=document.createElement('div');stage.className='cubby-stage display-'+(studioDraft.displayStyle||'front');stage.append(createCleanCover(studioDraft));mountVolumes(studioDraft,stage);preview.append(stage);applyCubbyLight(studioDraft,preview);mountSpotlights(studioDraft,preview);
+ for(const d of studioDraft.decorations){const img=decorImage(d);img.classList.toggle('selected',d.id===selectedDecor);img.tabIndex=0;img.setAttribute('role','button');img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectedDecor=d.id;renderStudio();}};img.onpointerdown=e=>{if(e.button!==0||d.locked)return;e.preventDefault();selectedDecor=d.id;preview.querySelectorAll('.studio-object').forEach(o=>o.classList.toggle('selected',o===img));syncStudioControls();const rect=preview.getBoundingClientRect(),x=e.clientX,y=e.clientY,ox=d.x,oy=d.y;img.setPointerCapture(e.pointerId);img.onpointermove=ev=>{d.x=clampDecor(ox+(ev.clientX-x)*100/rect.width,0,100);d.y=clampDecor(oy+(ev.clientY-y)*100/rect.height,0,100);if(studioSnap){if(Math.abs(d.x-50)<3)d.x=50;if(Math.abs(d.y-85)<3)d.y=85;}img.style.left=d.x+'%';img.style.top=d.y+'%';$('objX').value=d.x;$('objY').value=d.y;};img.onpointerup=img.onpointercancel=()=>{img.onpointermove=null;renderStudio();};};preview.append(img);}
+ const list=$('studioObjects');list.replaceChildren();for(const d of studioDraft.decorations){const b=document.createElement('button');b.className='btn'+(d.id===selectedDecor?' selected':'');b.textContent=d.name||'Ảnh';b.onclick=()=>{selectedDecor=d.id;renderStudio();};list.append(b);}syncStudioControls();syncStudioExtras();}
+function syncStudioControls(){const $=id=>document.getElementById(id),d=getSelected();$('studioTransform').disabled=!d;$('cutoutApply').disabled=!d;$('cutoutUndo').disabled=!d||!decorOriginals.has(d.id);if(d){for(const [id,key] of [['objX','x'],['objY','y'],['objSize','size'],['objRotation','rotation']])$(id).value=d[key];$('objLayer').value=d.layer<0?'-1':'1';}$('localLight').checked=studioDraft.lighting.custom;$('localColor').value=studioDraft.lighting.color;$('localPower').value=studioDraft.lighting.power;syncObjectExtras();}
+
+// Local edge-connected light-background removal; no network or external API.
+async function decorCanvas(source){
+ let blob=source;if(typeof source==='string'){const response=await fetch(source);if(!response.ok)throw Error('Image unavailable');blob=await response.blob();}
+ const bitmap=await createImageBitmap(blob);const scale=Math.min(1,600/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d',{willReadFrequently:true}).drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return canvas;
+}
+function removeLightBackground(canvas,tolerance=55,skipTransparent=false){
+ const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),image=ctx.getImageData(0,0,w,h),a=image.data,n=w*h;
+ if(skipTransparent){for(let i=0;i<n;i++)if(a[4*i+3]<250)return {removed:0};}
+ const seen=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0,removed=0;
+ // Use RGB distance to white and only remove regions connected to the image edge.
+ const dist=i=>Math.max(255-a[4*i],255-a[4*i+1],255-a[4*i+2]);
+ function visit(i){if(seen[i])return;seen[i]=1;if(a[4*i+3]===0||dist(i)<=tolerance)queue[tail++]=i;}
+ for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
+ while(head<tail){const i=queue[head++];if(a[4*i+3]){a[4*i+3]=0;removed++;}const x=i%w,y=(i/w)|0;if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(y>0)visit(i-w);if(y<h-1)visit(i+w);}
+ if(removed){ctx.putImageData(image,0,0);}return {removed};
+}

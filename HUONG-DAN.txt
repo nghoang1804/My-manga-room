@@ -1,0 +1,78 @@
+PERSONAL MANGA ROOM — BẢN V10 (BETA)
+Bản nâng cấp từ V5–V9, làm theo báo cáo đánh giá (audit). Chạy hoàn toàn trên trình duyệt, không cần cài gì.
+
+========================================================================
+A. CHẠY THỬ (3 BƯỚC)
+========================================================================
+1. Ở BẢN CŨ của bạn (trước khi mở bản này): menu ••• > Sao lưu & Xuất JSON > "Tải bookshelf.json". Cất file này lại.
+   (Dữ liệu 8 truyện thật của bạn nằm trong trình duyệt, KHÔNG nằm trong gói này.)
+2. Giải nén gói này vào một thư mục riêng, mở index.html bằng Chrome hoặc Edge.
+   - Nếu bạn mở trên cùng trình duyệt và cùng kiểu đường dẫn (file://) như bản cũ, dữ liệu cũ có thể tự hiện ra.
+   - Nếu thấy 3 truyện mẫu (Berserk, Võ luyện đỉnh phong, One Piece) thì làm bước 3.
+3. ••• > Sao lưu & Xuất JSON > "Khôi phục từ JSON" > chọn bookshelf.json ở bước 1.
+   Bản cũ (readStatus/genres/chapters...) được tự chuyển sang cấu trúc mới.
+4. Nên bấm "⚡ Tối ưu dung lượng ảnh" một lần để nén ảnh đã lưu (xem mục B.1).
+
+========================================================================
+B. NHỮNG GÌ ĐÃ NÂNG CẤP
+========================================================================
+Giao diện
+- Bảng tên gắn trên cạnh ván gỗ: luôn hiện tên + tiến độ của từng bộ (trước đây chỉ có tooltip khi hover, trên điện thoại thì không thấy).
+- Bìa truyện lớn hơn (kích thước bám theo chiều cao ngăn), đứng sát ván với bóng chạm đáy. Chiều cao ngăn mặc định 380px (chỉnh trong Tùy chỉnh > Thiết kế).
+- Cân bằng ảnh nền: app đo độ sáng từng ảnh nền và tự hạ sáng những nền quá chói (ví dụ nền pastel) để các ngăn đồng đều.
+- Đầu trang gọn hơn: bỏ các nhãn chữ in hoa trùng ý và số "/ 01", "/ 02"; hàng sách đầu tiên lên sớm hơn trên màn hình.
+- Chi tiết tác phẩm là ngăn kéo trượt từ bên phải (bấm ra ngoài hoặc Esc để đóng). Có thêm hiệu ứng đèn hắt theo con trỏ trong ngăn (chỉ khi dùng chuột).
+- Chế độ Ngày dùng tường sáng (trước đây tường vẫn tối nên chữ tiêu đề bị chìm). Nếu bạn đã tự đổi màu tường thì giữ nguyên màu đó.
+
+Bộ lọc
+- Thêm tab "Tạm dừng" (trước đây truyện tạm dừng chỉ xuất hiện ở "Tất cả").
+- Thêm hàng chip lọc theo định dạng và thể loại (Manga, Dark Fantasy...), bấm lần nữa để bỏ lọc.
+- Ô tìm kiếm có debounce, không dựng lại cả kệ sau mỗi phím gõ.
+
+Điện thoại
+- Số cột do một nơi duy nhất quyết định (tối đa 2 cột ở màn hẹp), nên tầng kệ không còn bị lệch thành hàng 2+1 với ô trống.
+
+Dữ liệu & lưu trữ
+1. Nén ảnh khi tải lên: bìa tối đa 520px, nền 960px, đồ trang trí 600px (WebP, giữ nền trong suốt), ảnh tường 1920px. GIF được giữ nguyên để không mất hoạt ảnh.
+   Nút "⚡ Tối ưu dung lượng ảnh" nén lại toàn bộ ảnh đã lưu. HÃY XUẤT JSON SAO LƯU TRƯỚC KHI BẤM.
+2. Một cấu trúc dữ liệu duy nhất (schemaVersion 2): các trường kiểu cũ được chuyển đổi và bỏ đi. File JSON cũ vẫn nhập được.
+3. IndexedDB là nơi lưu chính; bản sao nặng trong localStorage được dọn đi (trước đây lưu 2–3 lần, dễ tràn ~5 MB). Mốc thiết kế cũng lưu trong IndexedDB.
+4. Liên kết thư mục tự lưu được NHỚ lại sau khi tải lại trang. Chrome/Edge có thể yêu cầu bấm "Kết nối lại thư mục" một lần mỗi phiên.
+5. Nếu file bookshelf.data.js MỚI HƠN bản trong trình duyệt (bạn vừa cập nhật/đưa lên web) thì file thắng; trước đây bản trình duyệt luôn ghi đè nên bạn có thể thấy dữ liệu cũ.
+6. Menu dữ liệu hiện dung lượng ảnh nhúng, xem trước JSON đã rút gọn (không nhồi cả triệu ký tự base64), và nhắc sao lưu (chấm nhỏ trên nút ••• nếu quá 14 ngày chưa tải bản sao lưu và chưa bật tự lưu thư mục).
+7. Bỏ ô "đồ trang trí kiểu cũ" ẩn trong form; mọi trang trí làm trong Studio "Trang trí" của từng ngăn.
+
+========================================================================
+C. ĐƯA LÊN WEB CHO BẠN BÈ XEM (GITHUB PAGES)
+========================================================================
+1. Tạo repo trên GitHub, tải toàn bộ file trong thư mục này lên.
+2. Settings > Pages > Deploy from a branch > main / (root).
+3. Gửi bạn bè link: https://<tên-bạn>.github.io/<tên-repo>/?view=1
+   "?view=1" = chế độ chỉ xem: ẩn mọi nút chỉnh sửa, luôn đọc dữ liệu từ bookshelf.data.js, không ghi gì vào trình duyệt người xem.
+   (••• > "Sao chép link chỉ xem" tạo sẵn link này khi trang đã chạy trên web.)
+4. Cập nhật nội dung: trong bản của bạn, ••• > "Tải bookshelf.data.js" > chép đè file cùng tên trong repo > commit.
+   Kiểm tra dung lượng trước khi đưa lên (JSON chứa ảnh cá nhân; xem mục "Chia sẻ" bên dưới).
+
+========================================================================
+D. CẤU TRÚC FILE
+========================================================================
+index.html           Khung trang
+style.css            Giao diện (phần nâng cấp V10 nằm ở cuối file)
+app.js               Dữ liệu, bộ lọc, hiển thị kệ, lưu trữ
+decor.js             Studio trang trí từng ngăn, xóa nền sáng
+expansion.js         Nhiều phòng, mẫu thiết kế, nhạc, lịch sử, triển lãm, xuất ảnh, tầng lưu IndexedDB/thư mục
+image-optimizer.js   Nén ảnh khi tải lên + nén dữ liệu cũ (mới)
+bookshelf.data.js    Dữ liệu khởi tạo (3 truyện mẫu)
+bookshelf.json       Cùng dữ liệu ở dạng JSON
+
+========================================================================
+E. LƯU Ý & GIỚI HẠN
+========================================================================
+- Bản này đã được kiểm thử tự động trên Chromium (lọc, ngăn kéo, nén ảnh, lưu và tải lại, nhập JSON cũ, chế độ xem, studio trang trí, mốc thiết kế, triển lãm, xuất ảnh, nhớ thư mục tự lưu bằng thư mục thử nghiệm). CHƯA thử trên điện thoại thật, Safari hay Firefox, và chưa thử với ảnh nền thật của bạn: hãy xem thử và chỉnh con số nếu cần.
+- Chọn thư mục thật bằng hộp thoại hệ điều hành không kiểm thử tự động được. Tính năng này chỉ có trên Chrome/Edge máy tính.
+- Ảnh nén dạng WebP có hao hụt chất lượng nhẹ. Ảnh gốc không được giữ lại sau khi nén, hãy giữ file gốc của bạn nếu cần.
+- Không có backend, tài khoản hay đồng bộ Internet. Dữ liệu thật nằm trong trình duyệt của bạn: nên xuất JSON định kỳ hoặc bật tự lưu thư mục.
+- Chia sẻ bằng JSON: file chứa dữ liệu và ảnh cá nhân; kiểm tra trước khi gửi cho người khác.
+- Xuất ảnh kệ là bản dựng PNG từ các thành phần (không phải ảnh chụp pixel-perfect); ảnh URL bị CORS có thể bị bỏ qua; GIF xuất thành ảnh tĩnh.
+- Công cụ xóa nền sáng và tẩy thủ công không phải AI tách chủ thể.
+- Đã sửa một số lỗi có sẵn: tường tối ở chế độ Ngày, hàng kệ lệch trên điện thoại, thiếu tab Tạm dừng, bản trình duyệt cũ ghi đè file mới.

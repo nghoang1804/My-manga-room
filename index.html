@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Manga Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-dark lamp-on manga-wall-on mode-showcase">
+  <!-- Ánh sáng không gian căn phòng -->
+  <div class="room-ambient-glow ambient-glow" aria-hidden="true"></div>
+  <div class="room-vignette" aria-hidden="true"></div>
+
+  <!-- Floating HUD: Góc trên trái (Định danh phòng) + Góc trên phải (Công cụ nổi) -->
+  <header class="floating-hud topbar">
+    <div class="room-identity brand">
+      <button type="button" id="avatarTrigger" class="room-avatar avatar-box" title="Bấm để đổi ảnh đại diện">
+        <img id="brandAvatarImg" alt="Avatar" hidden />
+        <span id="brandAvatarPlaceholder">📷</span>
+      </button>
+      <input id="avatarFileInput" type="file" accept="image/*" hidden />
+
+      <div class="room-title-block">
+        <div class="title-edit-wrap">
+          <h1 id="shelfCustomTitle" contenteditable="true" spellcheck="false" title="Bấm vào để đổi tên không gian">Tủ Trưng Bày Manga</h1>
+          <span class="edit-pencil" aria-hidden="true">✎</span>
+        </div>
+        <p class="room-status subtitle" id="saveStatusText">Không gian cá nhân • 0 tác phẩm</p>
+      </div>
+    </div>
+
+    <nav class="hud-pill" aria-label="Điều khiển không gian">
+      <!-- Chuyển đổi Chế độ Trưng bày / Chỉnh sửa -->
+      <div class="mode-switcher" role="group" aria-label="Chế độ không gian">
+        <button type="button" class="mode-btn active" data-mode="showcase" title="Chế độ Trưng bày thuần khiết">
+          Trưng bày
+        </button>
+        <button type="button" class="mode-btn" data-mode="edit" title="Chế độ Sắp xếp & Thêm truyện">
+          Tùy chỉnh
+        </button>
+      </div>
+
+      <button type="button" id="btnAddBook" class="hud-btn hud-btn-primary edit-only-control">
+        + Thêm truyện
+      </button>
+
+      <div class="hud-divider"></div>
+      <button type="button" id="btnLamp" class="hud-icon-btn active" title="Bật/tắt ánh đèn hắt từng ngăn">☼</button>
+      <button type="button" id="btnTheme" class="hud-icon-btn" title="Chuyển ánh sáng Đêm / Ngày">◐</button>
+
+      <!-- Menu dữ liệu & lưu trữ gom gọn -->
+      <div class="hud-dropdown-wrap">
+        <button type="button" id="btnMoreMenu" class="hud-icon-btn" title="Lưu trữ & Dữ liệu">•••</button>
+        <div class="hud-dropdown" id="moreDropdown" hidden>
+          <button type="button" id="btnLinkFolder" class="dropdown-item">
+            📁 Liên kết thư mục tự lưu
+          </button>
+          <button type="button" id="btnManageData" class="dropdown-item">
+            📦 Sao lưu & Xuất JSON
+          </button>
+          <button type="button" id="btnCopyViewLink" class="dropdown-item">
+            🔗 Sao chép link chỉ xem
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Không gian chính của căn phòng -->
+  <main class="room-viewport container">
+    <div class="room-layout workspace-split">
+      <!-- Khu vực Kệ Sách Chính bên trái -->
+      <section class="shelf-zone left-shelf-zone" aria-label="Kệ trưng bày chính">
+<div class="collection-heading"><h2>Những câu chuyện của tôi.</h2></div>
+        <!-- Thanh lọc tối giản hòa vào tường phòng -->
+        <div class="shelf-filter-bar minimal-toolbar">
+          <div class="filter-tabs" id="statusFilters">
+            <button type="button" class="tab-btn active" data-status="all">Tất cả <span id="countAll">0</span></button>
+            <button type="button" class="tab-btn" data-status="reading">Đang đọc</button>
+            <button type="button" class="tab-btn" data-status="completed">Hoàn thành</button>
+            <button type="button" class="tab-btn" data-status="planned">Sắp đọc</button>
+            <button type="button" class="tab-btn" data-status="paused">Tạm dừng</button>
+            <button type="button" class="tab-btn" data-status="favorite">★ Tâm đắc</button>
+          </div>
+
+          <div class="filter-controls toolbar-right">
+            <div class="search-compact">
+              <span class="search-icon">⌕</span>
+              <input id="searchInput" type="search" placeholder="Tìm tác phẩm..." />
+            </div>
+
+            <select id="sortSelect" aria-label="Sắp xếp">
+              <option value="updated-desc">Mới nhất</option>
+              <option value="rating-desc">Điểm cao</option>
+              <option value="title-asc">Tên A–Z</option>
+              <option value="year-desc">Năm đọc</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tag-chips" id="tagChips" aria-label="Lọc theo định dạng và thể loại" hidden></div>
+
+        <!-- Khối Tủ Gỗ 2.5D Liền Mạch -->
+        <div class="bookcase-25d unified-bookcase" id="unifiedBookcase">
+          <div class="bookcase-top-molding cabinet-crown" aria-hidden="true"></div>
+          <div class="bookcase-interior cabinet-body" id="mainBookshelfContainer"></div>
+          <div class="bookcase-base-plinth cabinet-plinth" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- Vùng tường mở rộng bên phải (Dành cho Decor & Widget các giai đoạn sau) -->
+      <aside class="wall-extension-zone" id="rightEmptySpace" aria-label="Tùy chỉnh không gian"><div class="editor"><h2>Không gian của bạn</h2><label>Chất liệu kệ<select id="woodChoice"><option value="walnut">Gỗ óc chó</option><option value="oak">Gỗ sồi</option><option value="black">Than đen</option><option value="ivory">Trắng ngà</option></select></label><label>Màu tường<input type="color" id="wallChoice" value="#191714"></label><label>Màu đèn<input type="color" id="lightChoice" value="#ffce91"></label><label>Cường độ đèn<input type="range" id="lightPower" min="0" max="100" value="45"></label><label>Số bộ truyện mỗi tầng<select id="columnChoice"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label>Độ sáng ảnh nền<input type="range" id="bgPower" min="0" max="100" value="42"></label><button class="btn" id="resetRoom">Khôi phục thiết kế mặc định</button><p class="editor-note">Chọn nút Trang trí trên từng ngăn để mở studio. Kéo bìa truyện để đổi thứ tự.</p></div></aside>
+    </div>
+  </main>
+
+  <!-- Modal Xem Chi Tiết Tác Phẩm -->
+  <dialog id="detailModal" class="modal">
+    <div class="modal-card detail-card" id="detailContent"></div>
+  </dialog>
+
+  <!-- Modal Thêm / Chỉnh Sửa Tác Phẩm -->
+  <dialog id="formModal" class="modal">
+    <form id="bookForm" class="modal-card form-card">
+      <div class="modal-header">
+        <h2 id="formTitle">Thêm tác phẩm vào kệ</h2>
+        <button type="button" class="close-btn" data-close="formModal">✕</button>
+      </div>
+
+      <input type="hidden" id="bookId" />
+
+      <div class="form-grid">
+        <div class="form-group span-2">
+          <label for="title">Tên tác phẩm *</label>
+          <input id="title" required placeholder="VD: Berserk, Vagabond, Solo Leveling..." />
+        </div>
+
+        <div class="form-group">
+          <label for="altTitle">Tên gốc / Tên khác</label>
+          <input id="altTitle" placeholder="VD: ベルセルク" />
+        </div>
+
+        <div class="form-group">
+          <label for="author">Tác giả / Họa sĩ</label>
+          <input id="author" placeholder="VD: Kentaro Miura" />
+        </div>
+
+        <div class="form-group">
+          <label for="format">Định dạng</label>
+          <select id="format">
+            <option value="Manga">Manga (Nhật)</option>
+            <option value="Manhwa">Manhwa (Hàn)</option>
+            <option value="Manhua">Manhua (Trung)</option>
+            <option value="Light Novel">Light Novel</option>
+            <option value="Comic">Comic / Khác</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="status">Trạng thái đọc</label>
+          <select id="status">
+            <option value="reading">Đang đọc</option>
+            <option value="completed">Hoàn thành</option>
+            <option value="planned">Sắp đọc</option>
+            <option value="paused">Tạm dừng</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="progress">Tiến độ (Chương / Tập)</label>
+          <input id="progress" placeholder="VD: Chương 376 / Tập 42" />
+        </div>
+
+        <div class="form-group">
+          <label for="rating">Điểm cá nhân (1 - 10)</label>
+          <input id="rating" type="number" step="0.5" min="0" max="10" placeholder="9.5" />
+        </div>
+
+        <div class="form-group">
+          <label for="yearRead">Năm bắt đầu / hoàn thành</label>
+          <input id="yearRead" type="number" min="1990" max="2099" value="2026" />
+        </div>
+
+        <div class="form-group checkbox-group" style="justify-content: flex-end;">
+          <label class="checkbox-label">
+            <input id="favorite" type="checkbox" />
+            <span>★ Đánh dấu Tâm đắc</span>
+          </label>
+        </div>
+
+        <div class="form-group span-2">
+          <label for="coverUrl">Ảnh bìa truyện (Dán URL ảnh hoặc chọn file từ máy)</label>
+          <div class="cover-input-row">
+            <input id="coverUrl" placeholder="https://... hoặc covers/berserk.jpg" />
+            <label class="btn btn-ghost file-btn">
+              Chọn bìa
+              <input id="coverFile" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group span-2">
+          <label for="bgUrl">Ảnh nền vách ngăn riêng cho bộ này (tùy chọn)</label>
+          <div class="cover-input-row">
+            <input id="bgUrl" placeholder="https://... hoặc backgrounds/berserk-panel.jpg (để trống dùng vách mặc định)" />
+            <label class="btn btn-ghost file-btn">
+              Chọn nền
+              <input id="bgFile" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group span-2">
+          <label for="tags">Thể loại / Nhãn (cách nhau bởi dấu phẩy)</label>
+          <input id="tags" placeholder="Dark Fantasy, Hành động, Kiệt tác..." />
+        </div>
+
+        <div class="form-group span-2">
+          <label for="notes">Cảm nhận cá nhân / Ghi chú</label>
+          <textarea id="notes" rows="3" placeholder="Đoạn nào ấn tượng nhất, mua bản in của NXB nào, đọc lại lần thứ mấy..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-grid"><div class="form-group"><label for="displayStyle">Kiểu trưng bày</label><select id="displayStyle"><option value="front">Bìa trước</option><option value="tilt">Đặt nghiêng</option><option value="spine">Gáy sách cách điệu</option><option value="stack">Xếp ngang</option><option value="collector">Collector edition</option></select></div></div><div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="formModal">Hủy</button>
+        <button type="submit" class="btn btn-primary">Lưu vào kệ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal Sao lưu & Quản lý dữ liệu -->
+  <dialog id="dataModal" class="modal">
+    <div class="modal-card data-card">
+      <div class="modal-header">
+        <h2>Lưu & Khôi phục Không gian</h2>
+        <button type="button" class="close-btn" data-close="dataModal">✕</button>
+      </div>
+
+      <p class="data-desc">
+        Toàn bộ bộ sưu tập, avatar, tên phòng và cấu hình không gian được lưu dưới dạng JSON chuẩn mở (tương thích ngược hoàn toàn với dữ liệu cũ).
+      </p>
+
+      <p class="data-desc data-stats" id="dataStats"></p>
+      <p class="data-desc" id="backupInfo"></p>
+
+      <div class="data-actions">
+        <button type="button" id="btnOptimize" class="btn">⚡ Tối ưu dung lượng ảnh</button>
+        <button type="button" id="btnExportJson" class="btn btn-primary">⬇ Tải bookshelf.json</button>
+        <button type="button" id="btnExportJs" class="btn btn-accent">⬇ Tải bookshelf.data.js</button>
+        <label class="btn btn-ghost file-btn">
+          ⬆ Khôi phục từ JSON
+          <input id="importJsonFile" type="file" accept=".json,application/json" hidden />
+        </label>
+      </div>
+
+      <div class="data-preview">
+        <label>Cấu trúc JSON hiện tại (ảnh nhúng được rút gọn):</label>
+        <textarea id="jsonPreview" readonly rows="10"></textarea>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="bookshelf.data.js"></script>
+  <script src="image-optimizer.js"></script>
+  <script src="app.js"></script>
+  <script src="decor.js"></script>
+  <script src="expansion.js"></script>
+</body>
+</html>
